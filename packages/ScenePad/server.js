@@ -66,8 +66,8 @@ app.use((req, res, next) => {
 });
 
 // QR の `/r/<トークン>` で開いたら Cookie を設定し、トークンを外した URL へ移る。
-// トークンはクエリ (`?k=`) ではなくパスに入れる。iPad (iPadOS 27 の Chrome) でカメラから開くと
-// クエリが丸ごと落ちて届いたため (2026-12-19 実測)。`?k=` も受け付けは残す
+// 登録の QR は `/pair` のもの。ランチャーの「QRコード」はトークンの無い `http://<IP>:3003` なので登録できない。
+// 旧形式の `?k=<トークン>` も受け付ける
 app.get('/r/:token', (req, res) => {
     if (auth.matches(req.params.token)) {
         res.setHeader('Set-Cookie', auth.setCookieHeader());
