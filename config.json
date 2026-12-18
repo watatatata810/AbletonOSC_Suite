@@ -53,7 +53,7 @@
       "startCmd": "server.js",
       "httpPort": 3003,
       "oscPort": 11006,
-      "bgmTrack": "BGM",
+      "bgmTrack": "",
       "dependencies": ["osc-router"]
     },
     {

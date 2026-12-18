@@ -14,7 +14,7 @@ class Monitor extends EventEmitter {
     /**
      * @param {object} opts
      * @param {import('../../LtcSender/lib/live').Live} opts.live
-     * @param {string} opts.bgmTrackName
+     * @param {string} opts.bgmTrackName - 空なら BGM トラックを使わない (シーンの起動と全停止だけ)
      * @param {number} [opts.fastMs=250]
      * @param {number} [opts.slowMs=5000]
      * @param {number} [opts.liveTimeoutMs=1500] - これより長く返信が無ければ「Live 応答なし」
@@ -121,6 +121,7 @@ class Monitor extends EventEmitter {
             liveOk: this.liveOk,
             scenes: visibleScenes(this.sceneNames),
             bgm: {
+                enabled: Boolean(this.bgmTrackName), // 設定が空なら BGM トラックの表示・停止を使わない
                 name: this.bgmTrackName,
                 count: bgm.count,
                 playing: bgm.index !== null && Number.isInteger(this.playing) && this.playing >= 0 ? this.playing : null,

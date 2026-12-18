@@ -3,7 +3,7 @@
 iPad (StageMix の横の Slide Over) から、叩き PC の Ableton Live のシーンを起動・停止する画面。設計は [docs/261218-2350_scenepad-design.md](../../docs/261218-2350_scenepad-design.md)。
 
 - シーン一覧から選んで GO。BGM 停止・全停止は 0.5 秒の長押し (同じボタンの上で離す)
-- 「鳴っているシーン」は `config.json` の `bgmTrack` (既定 `BGM`) と同じ名前のトラックで判断する
+- `config.json` の `bgmTrack` にトラック名を書くと、そのトラックで「鳴っているシーン」を表示し、「BGM 停止」ボタンが出る。既定は空 (シーンの起動と全停止だけ)
 - 名前が空のシーンと `--` で始まるシーンは一覧に出さない (区切りに使う)
 
 ## 起動

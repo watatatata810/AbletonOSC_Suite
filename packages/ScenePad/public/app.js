@@ -6,7 +6,7 @@
     const el = {
         pad: $('pad'), status: $('status'), conn: $('conn'), now: $('now'), warn: $('warn'),
         list: $('list'), go: $('go'), goName: $('goName'), result: $('result'),
-        holds: [...document.querySelectorAll('.hold')]
+        holds: [...document.querySelectorAll('.hold')], stops: document.querySelector('.stops')
     };
 
     // reconnection は Socket.IO に任せる。切断中の送信は volatile で捨てる
@@ -189,8 +189,9 @@
 
         const warns = [];
         if (state && state.quant && state.quant !== 'None') warns.push(`クオンタイズ ${state.quant}`);
-        if (bgm && bgm.count === 0) warns.push('BGM トラックなし');
-        if (bgm && bgm.count > 1) warns.push(`BGM トラックが ${bgm.count} 本`);
+        const bgmOn = Boolean(bgm && bgm.enabled);
+        if (bgmOn && bgm.count === 0) warns.push('BGM トラックなし');
+        if (bgmOn && bgm.count > 1) warns.push(`BGM トラックが ${bgm.count} 本`);
         el.warn.hidden = warns.length === 0;
         el.warn.textContent = warns.join(' / ');
 
@@ -200,8 +201,16 @@
         el.go.classList.toggle('fired', fired);
         el.goName.textContent = selected ? `${selected.no} ${selected.name}` : '';
 
+        // BGM トラックを設定していない時は「BGM 停止」を出さず、全停止を横いっぱいにする
+        const bgmBtn = el.holds.find((b) => b.dataset.hold === 'stopBgm');
+        const showBgm = !state || bgmOn;
+        if (bgmBtn.hidden === showBgm) {
+            if (!showBgm && hold && hold.btn === bgmBtn) cancelHold();
+            bgmBtn.hidden = !showBgm;
+            el.stops.classList.toggle('single', !showBgm);
+        }
         for (const b of el.holds) {
-            const dis = !ok || (b.dataset.hold === 'stopBgm' && !(bgm && bgm.count === 1));
+            const dis = !ok || (b.dataset.hold === 'stopBgm' && !(bgmOn && bgm.count === 1));
             if (dis && hold && hold.btn === b) cancelHold();
             b.disabled = dis;
         }

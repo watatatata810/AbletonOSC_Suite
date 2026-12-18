@@ -53,7 +53,7 @@ test('Monitor: BGM トラックの再生スロットから状態を作る', asyn
     const s = m.snapshot();
     assert.equal(s.liveOk, true);
     assert.deepEqual(s.scenes.map((x) => x.name), ['A', 'B']);
-    assert.deepEqual(s.bgm, { name: 'BGM', count: 1, playing: 2, fired: null, stopping: false });
+    assert.deepEqual(s.bgm, { enabled: true, name: 'BGM', count: 1, playing: 2, fired: null, stopping: false });
     assert.equal(s.quant, '1 Bar');
 
     data.fired = -2; // 停止待ち
@@ -100,6 +100,17 @@ test('Monitor: BGM トラックが無い時は再生状態を出さず、Live �
     await m.refreshNow();
     const s = m.snapshot();
     assert.equal(s.bgm.count, 0);
+    assert.equal(s.bgm.playing, null);
+    assert.equal(s.liveOk, true);
+});
+
+test('Monitor: BGM トラックの設定が空なら enabled=false で、再生状態は出さない', async () => {
+    const t = 1000;
+    const data = { scenes: ['A'], tracks: ['A ch', 'B ch'], quant: 0, playing: 0, fired: -1 };
+    const m = new Monitor({ live: fakeLive(data), bgmTrackName: '', now: () => t });
+    await m.refreshNow();
+    const s = m.snapshot();
+    assert.equal(s.bgm.enabled, false);
     assert.equal(s.bgm.playing, null);
     assert.equal(s.liveOk, true);
 });

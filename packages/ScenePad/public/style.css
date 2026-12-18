@@ -60,6 +60,7 @@ body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 .go.fired { background: var(--go); color: #08190f; }
 
 .stops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.stops.single { grid-template-columns: 1fr; }
 .hold {
   position: relative; overflow: hidden; font: inherit; font-size: 14px; cursor: pointer;
   background: transparent; color: var(--ink); border: 1.5px solid var(--stop); border-radius: 10px;

@@ -31,7 +31,8 @@ const ABLETON_OSC_PORT = Number(process.env.ABLETON_PORT || config.global?.ablet
 // osc-router が AbletonOSC からの返信を複製転送してくるポート
 const NODE_OSC_PORT = Number(process.env.OSC_PORT || pkgConfig.oscPort || 11006);
 const OSC_TIMEOUT = pkgConfig.oscTimeout ?? 1000;
-const BGM_TRACK = pkgConfig.bgmTrack ?? 'BGM';
+// 再生中の表示と「BGM 停止」に使うトラック名。空ならシーンの起動と全停止だけ
+const BGM_TRACK = typeof pkgConfig.bgmTrack === 'string' ? pkgConfig.bgmTrack.trim() : '';
 const TOKEN_FILE = path.join(__dirname, '.token');
 // ====================
 
@@ -160,6 +161,7 @@ async function runOp(req) {
         return { ok: true };
     }
     if (req.type === 'stopBgm') {
+        if (!BGM_TRACK) return { ok: false, reason: 'BGM トラック未設定' };
         const tracks = await live.query('/live/song/get/track_names');
         if (!tracks) return { ok: false, reason: 'Live 応答なし' };
         const { count, index } = findBgmTrack(tracks.map(String), BGM_TRACK);
@@ -209,7 +211,7 @@ monitor.start();
 
 server.listen(HTTP_PORT, HTTP_HOST, () => {
     console.log(`[ScenePad] http://localhost:${HTTP_PORT} で起動しました (登録用 QR: http://localhost:${HTTP_PORT}/pair)`);
-    console.log(`[ScenePad] AbletonOSC (${ABLETON_OSC_HOST}:${ABLETON_OSC_PORT}) へ送信、返信は ${NODE_OSC_PORT} で受信。BGM トラック: ${BGM_TRACK}`);
+    console.log(`[ScenePad] AbletonOSC (${ABLETON_OSC_HOST}:${ABLETON_OSC_PORT}) へ送信、返信は ${NODE_OSC_PORT} で受信。BGM トラック: ${BGM_TRACK || 'なし'}`);
 }).on('error', (err) => {
     console.error(err.code === 'EADDRINUSE' ? `[ScenePad] ポート ${HTTP_PORT} は使用中です` : `[ScenePad] 起動に失敗しました: ${err.message}`);
     process.exit(1);
