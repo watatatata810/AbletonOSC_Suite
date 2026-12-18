@@ -102,7 +102,7 @@ function renderApps(apps, localIp) {
                 </button>
                 ${app.port && app.name !== 'viewWaves' ? `
                     <button class="btn primary btn-open" data-port="${app.port}">ブラウザ</button>
-                    <button class="btn btn-qr" data-ip="${localIp}" data-port="${app.port}" data-name="${app.name}">QRコード</button>
+                    <button class="btn btn-qr" data-ip="${localIp}" data-port="${app.port}" data-name="${app.name}" data-register="${app.register ? '1' : ''}">QRコード</button>
                 ` : ''}
             </div>
         `;
@@ -162,13 +162,19 @@ async function showQrCode(e) {
     container.innerHTML = '生成中...';
     document.getElementById('qr-modal').style.display = 'flex';
 
+    // 登録が要るパッケージ (ScenePad) は合言葉入りの QR をサービスに作らせる。表示する URL には合言葉を出さない
+    const register = e.target.getAttribute('data-register') === '1';
+    const api = register
+        ? `${API_BASE}/qrcode-register?name=${encodeURIComponent(name)}&ip=${encodeURIComponent(ip)}`
+        : `${API_BASE}/qrcode?url=${encodeURIComponent(url)}`;
+
     try {
-        const res = await fetch(`${API_BASE}/qrcode?url=${encodeURIComponent(url)}`);
+        const res = await fetch(api);
         const result = await res.json();
         if (result.success) {
             container.innerHTML = `<img src="${result.qr}" width="200" height="200" alt="QR Code">`;
         } else {
-            container.innerHTML = 'QRコードの生成に失敗しました。';
+            container.textContent = result.message || 'QRコードの生成に失敗しました。';
         }
     } catch (err) {
         container.innerHTML = '通信エラーが発生しました。';

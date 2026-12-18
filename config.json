@@ -54,6 +54,7 @@
       "httpPort": 3003,
       "oscPort": 11006,
       "bgmTrack": "",
+      "qrTokenFile": ".token",
       "dependencies": ["osc-router"]
     },
     {

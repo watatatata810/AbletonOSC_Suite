@@ -205,6 +205,45 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 登録用の QR (合言葉入り)。ScenePad のように config.json に qrTokenFile があるパッケージ用。
+  // このサービスは LAN からも届くので、合言葉が漏れないよう PC 自身からの問い合わせにだけ答える
+  if (req.method === 'GET' && req.url.startsWith('/qrcode-register')) {
+    const remote = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    if (remote !== '127.0.0.1' && remote !== '::1') {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    const params = new URL(req.url, `http://${req.headers.host}`).searchParams;
+    const pkg = packagesList.find(p => p.name === params.get('name'));
+    const ip = params.get('ip') || '';
+    res.setHeader('Content-Type', 'application/json');
+    if (!pkg || !pkg.qrTokenFile || !pkg.httpPort || !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) {
+      res.writeHead(400);
+      res.end(JSON.stringify({ success: false, message: 'Bad request' }));
+      return;
+    }
+    const workspaceRoot = path.join(__dirname, '..', '..', '..', '..');
+    let token = '';
+    try {
+      token = fs.readFileSync(path.join(workspaceRoot, pkg.dir, pkg.qrTokenFile), 'utf-8').trim();
+    } catch (e) {
+      token = '';
+    }
+    if (!/^[0-9a-f]{32}$/.test(token)) {
+      res.end(JSON.stringify({ success: false, message: `${pkg.name} を一度起動してください` }));
+      return;
+    }
+    try {
+      const url = `http://${ip}:${pkg.httpPort}${pkg.qrTokenPrefix || '/r/'}${token}`;
+      res.end(JSON.stringify({ success: true, qr: await QRCode.toDataURL(url) }));
+    } catch (err) {
+      res.writeHead(500);
+      res.end(JSON.stringify({ success: false, message: err.message }));
+    }
+    return;
+  }
+
   if (req.method === 'GET' && req.url.startsWith('/qrcode')) {
     const urlParams = new URL(req.url, `http://${req.headers.host}`);
     const targetUrl = urlParams.searchParams.get('url');
@@ -232,6 +271,7 @@ const server = http.createServer(async (req, res) => {
       packages: packagesList.map(pkg => ({
         name: pkg.name,
         port: pkg.httpPort || null,
+        register: Boolean(pkg.qrTokenFile), // QR を登録用 (/qrcode-register) で出す
         status: runningProcesses[pkg.name]?.status || 'stopped',
         pid: runningProcesses[pkg.name]?.pid || null
       }))

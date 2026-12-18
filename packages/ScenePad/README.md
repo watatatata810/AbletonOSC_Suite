@@ -8,12 +8,12 @@ iPad (StageMix の横の Slide Over) から、叩き PC の Ableton Live のシ�
 
 ## 起動
 
-suite-launcher から ScenePad を起動する (osc-router も一緒に起動する)。PC のブラウザで `http://localhost:3003/pair` を開くと登録用の QR が出る。
+suite-launcher から ScenePad を起動する (osc-router も一緒に起動する)。ランチャーの ScenePad の「QRコード」か、PC のブラウザで開く `http://localhost:3003/pair` に登録用の QR が出る。
 
 ## iPad の準備
 
 1. 「設定 → マルチタスクとジェスチャ」で「ウィンドウ表示アプリ」を選ぶ。4・5 本指のジェスチャはオフのまま (Yamaha の推奨)
-2. PC の `/pair` に出る QR のうち、卓のネットワーク側の IP のものを iPad のカメラで読み、Safari で開く
+2. ランチャーの「QRコード」(または `/pair` の卓のネットワーク側の QR) を iPad のカメラで読んで開く。何度読んでもよい
 3. 共有 → 「ホーム画面に追加」
 4. StageMix を最大化して開き、ScenePad を開いてウィンドウ左上のコントロールを長押し → Slide Over
 
