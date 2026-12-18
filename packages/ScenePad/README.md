@@ -42,6 +42,18 @@ New-NetFirewallRule -DisplayName "AbletonOSC block LAN" -Direction Inbound -Prot
 
 ブロックの規則は許可の規則より優先される。Live・node の初回起動時に「許可」した規則が残っていても UDP 11000-11006 は外から届かなくなる。
 
+## Mac で使う
+
+ScenePad のコードは Windows と同じ。起動は `Ableton-Launcher_mac.command` (ランチャー全体の Mac の手順は [docs/261113-2003_mac-setup.md](../../docs/261113-2003_mac-setup.md))。違うのはネットワークとファイアウォールの設定だけ。
+
+- **固定 IP**: システム設定 → ネットワーク → 卓につないだ有線 (Ethernet・USB LAN) → 詳細 → TCP/IP → IPv4 の構成を「手入力」。IP アドレスとサブネットマスクだけ入れ、ルーターは空
+- **ファイアウォール** (システム設定 → ネットワーク → ファイアウォール → オプション。Mac のファイアウォールはポートではなくアプリごと):
+  - ScenePad を初めて起動した時に「"node" へのネットワーク受信接続を許可しますか?」が出たら「許可」
+  - 一覧に Ableton Live を足して「外部からの接続をブロック」にする。卓の LAN から AbletonOSC (UDP 11000) に届かなくなる (Windows の UDP 11000-11006 のブロックにあたる)
+- **ローカルネットワークの許可** (macOS 15 以降): ScenePad は iPad からの接続を受けるだけなので要らない。受けるだけの通信と、ターミナルから起動したプログラムはこの許可の対象外 ([Apple TN3179](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy))
+
+〈Mac 実機で未確認〉Live を「外部からの接続をブロック」にした後も、PC 内 (127.0.0.1) の OSC は届いて ScenePad が「接続中」になるか。Ableton Link など、ほかの機能の受信に影響が出ないか。影響が出る時は Live のブロックを外す (その場合、卓の LAN から AbletonOSC へ届く状態になる)。
+
 ## Live なしで試す
 
 ```powershell
@@ -53,6 +65,8 @@ node scripts/fake-ableton.js --port 11100 --reply-port 11106
 ```powershell
 $env:ABLETON_PORT=11100; $env:OSC_PORT=11106; $env:PORT=3103; node server.js
 ```
+
+Mac のターミナルでは `ABLETON_PORT=11100 OSC_PORT=11106 PORT=3103 node server.js`。
 
 疑似 Live は `q` + Enter で応答を止め (Live 応答なしの状態)、もう一度で再開する。`quant 4` + Enter でクオンタイズを 1 Bar にする。
 
