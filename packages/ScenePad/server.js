@@ -57,7 +57,7 @@ const remoteAddr = (req) => req.socket.remoteAddress;
 // PC 以外からのアクセスは記録する (トークンは伏せる)。登録がうまくいかない時の切り分け用
 app.use((req, res, next) => {
     if (!isLoopback(remoteAddr(req)) && !req.path.startsWith('/socket.io')) {
-        const url = req.originalUrl.replace(/k=[0-9a-f]+/i, 'k=<token>');
+        const url = req.originalUrl.replace(/k=[0-9a-f]+/i, 'k=<token>').replace(/\/r\/[^/?]+/, '/r/<token>');
         console.log(`[ScenePad] アクセス: ${remoteAddr(req)} ${req.method} ${url} | ${req.headers['user-agent'] || ''}`);
     }
     // 転送や「未登録」の画面をキャッシュさせない
@@ -65,7 +65,18 @@ app.use((req, res, next) => {
     next();
 });
 
-// QR の `?k=<トークン>` で開いたら Cookie を設定し、トークンを外した URL へ移る
+// QR の `/r/<トークン>` で開いたら Cookie を設定し、トークンを外した URL へ移る。
+// トークンはクエリ (`?k=`) ではなくパスに入れる。iPad (iPadOS 27 の Chrome) でカメラから開くと
+// クエリが丸ごと落ちて届いたため (2026-12-19 実測)。`?k=` も受け付けは残す
+app.get('/r/:token', (req, res) => {
+    if (auth.matches(req.params.token)) {
+        res.setHeader('Set-Cookie', auth.setCookieHeader());
+        console.log(`[ScenePad] 登録: ${remoteAddr(req)}`);
+    } else {
+        console.log(`[ScenePad] 登録失敗 (QR が古い): ${remoteAddr(req)}`);
+    }
+    res.redirect(302, '/');
+});
 app.use((req, res, next) => {
     if (typeof req.query.k === 'string') {
         if (auth.matches(req.query.k)) {
@@ -86,7 +97,7 @@ app.get('/pair', async (req, res) => {
     for (const [ifname, addrs] of Object.entries(os.networkInterfaces())) {
         for (const a of addrs || []) {
             if (a.family !== 'IPv4' || a.internal) continue;
-            const url = `http://${a.address}:${HTTP_PORT}/?k=${auth.token}`;
+            const url = `http://${a.address}:${HTTP_PORT}/r/${auth.token}`;
             items.push({ ifname, address: a.address, qr: await QRCode.toDataURL(url, { margin: 1, width: 240 }) });
         }
     }
