@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScenePad デザイン案</title>
+<style>
+  :root {
+    --base: #1f242a;      /* 卓まわりの暗さに合わせた青みのグレー */
+    --panel: #2a3038;
+    --line: #3a424c;
+    --ink: #e9e7e1;
+    --dim: #8f969e;
+    --standby: #e8a33a;   /* キューライトのスタンバイ = 選択中 */
+    --go: #3fbf7f;        /* 再生中 */
+    --stop: #d9534f;
+    --page: #14181c;
+    --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #4a525c transparent; }
+  body {
+    margin: 0; background: var(--page); color: var(--ink);
+    font-family: var(--font); font-size: 15px; line-height: 1.5;
+  }
+  .page { max-width: 1480px; margin: 0 auto; padding: 28px 24px 60px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--dim); margin: 0 0 20px; font-size: 13px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; margin-bottom: 24px; font-size: 13px; color: var(--dim); }
+  .controls fieldset { border: 0; padding: 0; margin: 0; display: flex; gap: 6px; align-items: center; }
+  .controls legend { float: left; margin-right: 6px; }
+  .controls label { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; color: var(--ink); }
+  .controls input { position: absolute; opacity: 0; pointer-events: none; }
+  .controls input:checked + span { color: var(--standby); }
+  .controls label:has(input:focus-visible) { outline: 2px solid var(--standby); }
+
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .option h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  .option p { margin: 0 0 10px; color: var(--dim); font-size: 12.5px; max-width: 320px; }
+
+  /* ---- パネル共通 (Slide Over 幅 320pt を 1:1 で) ---- */
+  .pad {
+    width: 320px; height: 700px; background: var(--base); border-radius: 18px;
+    border: 1px solid var(--line); overflow: hidden; display: flex; flex-direction: column;
+    user-select: none; -webkit-user-select: none; touch-action: manipulation;
+  }
+  .pad.short { height: auto; }
+  .status {
+    display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 13px;
+    border-bottom: 1px solid var(--line); min-height: 40px;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--go); flex: none; }
+  .status.bad .dot { background: var(--stop); }
+  .status.wait .dot { background: var(--standby); }
+  .status .now { margin-left: auto; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+  .status .now b { color: var(--go); font-weight: 600; }
+  .warn { background: #4a3a1c; color: #f3d39a; font-size: 12.5px; padding: 5px 14px; }
+
+  .list { flex: 1; overflow-y: auto; padding: 6px 0; }
+  .scene {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: none; border: 0; color: var(--ink); font: inherit; font-size: 16px;
+    padding: 11px 14px; border-left: 4px solid transparent; cursor: pointer;
+  }
+  .scene .no { width: 26px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 13px; flex: none; }
+  .scene .mk { width: 14px; flex: none; font-size: 12px; }
+  .scene .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .scene.playing { border-left-color: var(--go); }
+  .scene.playing .mk, .scene.playing .nm { color: var(--go); }
+  .scene.trig .mk { color: var(--go); animation: blink .5s steps(2) infinite; }
+  .scene.sel { background: rgba(232,163,58,.16); border-left-color: var(--standby); }
+  .scene.sel .nm, .scene.sel .mk { color: var(--standby); }
+  .scene:focus-visible { outline: 2px solid var(--standby); outline-offset: -2px; }
+  @keyframes blink { 50% { opacity: .15; } }
+
+  .dock { border-top: 1px solid var(--line); padding: 10px 12px 12px; display: grid; gap: 8px; }
+  .go {
+    font: inherit; border: 0; border-radius: 12px; cursor: pointer; width: 100%;
+    background: var(--standby); color: #20180a; padding: 14px 12px; text-align: left;
+    display: flex; align-items: baseline; gap: 10px; min-height: 64px;
+  }
+  .go .k { font-size: 24px; font-weight: 700; letter-spacing: .02em; }
+  .go .t { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .go:disabled { background: #3a4048; color: #737a82; cursor: default; }
+  .go.fired { background: var(--go); color: #08190f; }
+  .stops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .hold {
+    position: relative; overflow: hidden; font: inherit; font-size: 14px; cursor: pointer;
+    background: transparent; color: var(--ink); border: 1.5px solid var(--stop); border-radius: 10px;
+    padding: 10px 8px; min-height: 44px;
+  }
+  .hold::before {
+    content: ""; position: absolute; inset: 0; background: var(--stop); transform: scaleX(0); transform-origin: left;
+  }
+  .hold.pressing::before { transform: scaleX(1); transition: transform .5s linear; }
+  .hold.armed { color: #fff; }
+  .hold span { position: relative; }
+  .hold:disabled { border-color: #4a5058; color: #6c737b; cursor: default; }
+  .result { font-size: 12.5px; color: var(--dim); min-height: 18px; padding: 0 2px; }
+  .result.ok { color: var(--go); }
+  .result.ng { color: #f08a86; }
+  button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .pad.off .list { opacity: .45; }
+
+  /* ---- B タイル ---- */
+  .tiles { flex: 1; overflow-y: auto; padding: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+  .tile {
+    font: inherit; text-align: left; cursor: pointer; background: var(--panel); color: var(--ink);
+    border: 2px solid transparent; border-radius: 12px; padding: 10px; min-height: 84px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .tile .no { font-size: 22px; font-weight: 700; color: var(--dim); font-variant-numeric: tabular-nums; line-height: 1; }
+  .tile .nm { font-size: 14px; line-height: 1.3; }
+  .tile.playing { border-color: var(--go); }
+  .tile.playing .no { color: var(--go); }
+  .tile.trig { border-color: var(--go); animation: blink .5s steps(2) infinite; }
+  .tile.sel { border-color: var(--standby); background: rgba(232,163,58,.16); }
+  .tile.sel .no { color: var(--standby); }
+
+  /* ---- C 行の中で GO ---- */
+  .hero { padding: 14px 14px 12px; border-bottom: 1px solid var(--line); }
+  .hero .lab { font-size: 12px; color: var(--dim); }
+  .hero .val { font-size: 24px; font-weight: 700; color: var(--go); line-height: 1.25; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero .val.none { color: var(--dim); font-weight: 400; font-size: 18px; }
+  .cwrap { border-left: 4px solid transparent; }
+  .cwrap.sel { background: rgba(232,163,58,.12); border-left-color: var(--standby); }
+  .cwrap .scene { border-left: 0; padding-left: 10px; }
+  .cwrap.sel .scene { background: none; }
+  .inline-go { padding: 0 10px 10px 10px; }
+  .inline-go .go { min-height: 52px; padding: 10px 12px; }
+  .inline-go .go .k { font-size: 20px; }
+
+  /* ---- D ミニ ---- */
+  .mini-sel { padding: 12px 12px 4px; }
+  .mini-sel .lab { font-size: 12px; color: var(--dim); }
+  .stepper { display: grid; grid-template-columns: 48px 1fr 48px; gap: 6px; align-items: stretch; margin-top: 4px; }
+  .step { font: inherit; font-size: 18px; background: var(--panel); color: var(--ink); border: 0; border-radius: 10px; cursor: pointer; min-height: 52px; }
+  .step:disabled { color: #59606a; cursor: default; }
+  .cur { background: var(--panel); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+  .cur .no { font-size: 12px; color: var(--standby); font-variant-numeric: tabular-nums; }
+  .cur .nm { font-size: 17px; color: var(--standby); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .drawer-btn { font: inherit; font-size: 13px; background: none; border: 0; color: var(--dim); padding: 8px 12px; text-align: left; cursor: pointer; border-top: 1px solid var(--line); }
+  .drawer { max-height: 260px; overflow-y: auto; border-top: 1px solid var(--line); }
+
+  /* ---- 重ねた見え方 ---- */
+  .overlay-sec { margin-top: 40px; }
+  .overlay-sec h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  .overlay-sec p { margin: 0 0 12px; color: var(--dim); font-size: 12.5px; }
+  .ipad {
+    position: relative; width: 1194px; height: 834px; transform: scale(.62); transform-origin: top left;
+    border-radius: 28px; border: 14px solid #0d0f12; background: #2b2f34; overflow: hidden;
+  }
+  .ipad-box { width: calc(1194px * .62 + 18px); height: calc(834px * .62 + 18px); }
+  .mixer { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .mixer .top { height: 44px; background: #3a3f46; display: flex; align-items: center; padding: 0 16px; color: #c9cdd2; font-size: 15px; gap: 16px; }
+  .mixer .strips { flex: 1; display: flex; gap: 2px; padding: 10px; }
+  .strip { flex: 1; background: #34393f; border-radius: 4px; display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 8px; }
+  .strip .on { width: 70%; height: 26px; border-radius: 3px; background: #6a7078; }
+  .strip .on.lit { background: #c98a2c; }
+  .strip .fader { flex: 1; width: 6px; background: #22262a; border-radius: 3px; position: relative; }
+  .strip .knob { position: absolute; left: -15px; width: 36px; height: 22px; background: #9aa0a6; border-radius: 3px; }
+  .strip .nm { font-size: 12px; color: #aab0b6; }
+  .slideover { position: absolute; top: 56px; right: 14px; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.55); }
+  .slideover .pad { height: 740px; }
+  .slideover .pad.short { height: auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scene.trig .mk, .tile.trig { animation: none; }
+    .tile.trig { border-style: dashed; }
+    .hold.pressing::before { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>ScenePad デザイン案</h1>
+  <p class="sub">Slide Over の幅 (320pt) を等倍で表示。タップで選択、GO で起動、停止は 0.5 秒の長押し (同じボタンの上で離す)。下の切り替えで状態を変えられる。</p>
+
+  <div class="controls">
+    <fieldset id="conn">
+      <legend>状態</legend>
+      <label><input type="radio" name="conn" value="ok" checked><span>接続中</span></label>
+      <label><input type="radio" name="conn" value="sync"><span>同期中</span></label>
+      <label><input type="radio" name="conn" value="live"><span>Live 応答なし</span></label>
+      <label><input type="radio" name="conn" value="ipad"><span>iPad 切断</span></label>
+    </fieldset>
+    <fieldset id="warnset">
+      <legend>警告</legend>
+      <label><input type="radio" name="warn" value="" checked><span>なし</span></label>
+      <label><input type="radio" name="warn" value="クオンタイズ 1 Bar"><span>クオンタイズ</span></label>
+      <label><input type="radio" name="warn" value="BGM トラックなし"><span>BGM なし</span></label>
+    </fieldset>
+  </div>
+
+  <div class="row">
+    <section class="option">
+      <h2>A 一覧と下の GO</h2>
+      <p>設計書どおりの形。GO と停止はいつも同じ場所 (親指の位置)。</p>
+      <div class="pad" id="padA"></div>
+    </section>
+    <section class="option">
+      <h2>B タイル</h2>
+      <p>2 列の大きなボタン。番号で探す時に速い。1 画面に入る数は A より少ない。</p>
+      <div class="pad" id="padB"></div>
+    </section>
+    <section class="option">
+      <h2>C 行の中で GO</h2>
+      <p>選んだ行の下に GO が出る。上に再生中の曲名を大きく。指の移動が最短。</p>
+      <div class="pad" id="padC"></div>
+    </section>
+    <section class="option">
+      <h2>D ミニ</h2>
+      <p>背が低く StageMix を隠す面積が最小。◀ ▶ で選び、一覧は必要な時だけ開く。</p>
+      <div class="pad short" id="padD"></div>
+    </section>
+  </div>
+
+  <section class="overlay-sec">
+    <h2>StageMix に重ねた見え方</h2>
+    <p>iPad 11 インチ横向き (1194×834pt) を縮小。後ろの卓の画面は位置関係を見るための仮の絵。</p>
+    <div class="controls">
+      <fieldset id="ovsel">
+        <legend>案</legend>
+        <label><input type="radio" name="ov" value="A" checked><span>A</span></label>
+        <label><input type="radio" name="ov" value="B"><span>B</span></label>
+        <label><input type="radio" name="ov" value="C"><span>C</span></label>
+        <label><input type="radio" name="ov" value="D"><span>D</span></label>
+      </fieldset>
+    </div>
+    <div class="ipad-box">
+      <div class="ipad">
+        <div class="mixer">
+          <div class="top"><span>StageMix (仮)</span><span>INPUT 1-16</span></div>
+          <div class="strips" id="strips"></div>
+        </div>
+        <div class="slideover"><div class="pad" id="padO"></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const scenes = [
+  { n: 1, name: "客入れ BGM 1" },
+  { n: 2, name: "客入れ BGM 2" },
+  { n: 3, name: "開演前アナウンス" },
+  { n: 4, name: "--第 1 部" },
+  { n: 5, name: "オープニング" },
+  { n: 6, name: "登壇 SE" },
+  { n: 7, name: "転換 1" },
+  { n: 8, name: "VTR 明け" },
+  { n: 9, name: "" },
+  { n: 10, name: "--第 2 部" },
+  { n: 11, name: "転換 2" },
+  { n: 12, name: "表彰 BGM" },
+  { n: 13, name: "エンディング" },
+  { n: 14, name: "客出し BGM" },
+  { n: 15, name: "閉演アナウンス" },
+].filter(s => s.name && !s.name.startsWith("--"));
+
+const live = { playing: 1, trig: null, conn: "ok", warn: "" };
+const pads = {}; // id -> { kind, sel, result, drawer }
+const CONN = {
+  ok: ["接続中", ""], sync: ["同期中", "wait"], live: ["Live 応答なし", "bad"], ipad: ["iPad 切断", "bad"],
+};
+const canOperate = () => live.conn === "ok";
+const byN = n => scenes.find(s => s.n === n);
+
+function statusBar() {
+  const [label, cls] = CONN[live.conn];
+  const p = live.playing != null ? byN(live.playing) : null;
+  const now = p ? `<b>▶ ${p.n} ${esc(p.name)}</b>` : "停止中";
+  return `<div class="status ${cls}"><span class="dot"></span><span>${label}</span><span class="now">${now}</span></div>`
+    + (live.warn ? `<div class="warn">${esc(live.warn)}</div>` : "");
+}
+function sceneCls(s, st) {
+  return [s.n === live.playing ? "playing" : "", s.n === live.trig ? "trig" : "", s.n === st.sel ? "sel" : ""].join(" ");
+}
+function mark(s, st) {
+  if (s.n === live.trig) return "▷";
+  if (s.n === live.playing) return "▶";
+  if (s.n === st.sel) return "■";
+  return "";
+}
+function rowBtn(s, st, extra = "") {
+  return `<button class="scene ${sceneCls(s, st)}" data-act="sel" data-n="${s.n}" ${extra}>
+    <span class="no">${s.n}</span><span class="mk">${mark(s, st)}</span><span class="nm">${esc(s.name)}</span></button>`;
+}
+function goBtn(st) {
+  const s = st.sel != null ? byN(st.sel) : null;
+  const dis = !canOperate() || !s;
+  const t = s ? `${s.n} ${esc(s.name)}` : "";
+  return `<button class="go ${st.fired ? "fired" : ""}" data-act="go" ${dis ? "disabled" : ""}><span class="k">GO</span><span class="t">${t}</span></button>`;
+}
+function stopsHtml() {
+  const dis = canOperate() ? "" : "disabled";
+  const bgmDis = canOperate() && live.warn !== "BGM トラックなし" ? "" : "disabled";
+  return `<div class="stops">
+    <button class="hold" data-hold="bgm" ${bgmDis}><span>BGM 停止</span></button>
+    <button class="hold" data-hold="all" ${dis}><span>全停止</span></button></div>`;
+}
+function resultHtml(st) {
+  const r = st.result || ["", ""];
+  return `<div class="result ${r[1]}">${r[0]}</div>`;
+}
+
+const render = {
+  A(st) {
+    return statusBar() + `<div class="list">${scenes.map(s => rowBtn(s, st)).join("")}</div>
+      <div class="dock">${goBtn(st)}${stopsHtml()}${resultHtml(st)}</div>`;
+  },
+  B(st) {
+    const tiles = scenes.map(s => `<button class="tile ${sceneCls(s, st)}" data-act="sel" data-n="${s.n}">
+      <span class="no">${s.n}</span><span class="nm">${esc(s.name)}</span></button>`).join("");
+    return statusBar() + `<div class="tiles">${tiles}</div>
+      <div class="dock">${goBtn(st)}${stopsHtml()}${resultHtml(st)}</div>`;
+  },
+  C(st) {
+    const p = live.playing != null ? byN(live.playing) : null;
+    const hero = `<div class="hero"><div class="lab">再生中</div>${p ? `<div class="val">${p.n} ${esc(p.name)}</div>` : `<div class="val none">停止中</div>`}</div>`;
+    const [label, cls] = CONN[live.conn];
+    const bar = `<div class="status ${cls}"><span class="dot"></span><span>${label}</span></div>` + (live.warn ? `<div class="warn">${esc(live.warn)}</div>` : "");
+    const rows = scenes.map(s => {
+      const on = s.n === st.sel;
+      return `<div class="cwrap ${on ? "sel" : ""}">${rowBtn(s, st)}${on ? `<div class="inline-go">${goBtn(st)}</div>` : ""}</div>`;
+    }).join("");
+    return bar + hero + `<div class="list">${rows}</div><div class="dock">${stopsHtml()}${resultHtml(st)}</div>`;
+  },
+  D(st) {
+    const s = st.sel != null ? byN(st.sel) : null;
+    const i = s ? scenes.indexOf(s) : -1;
+    const cur = s ? `<span class="no">${s.n}</span><span class="nm">${esc(s.name)}</span>` : `<span class="nm" style="color:var(--dim)">未選択</span>`;
+    const stepper = `<div class="mini-sel"><div class="stepper">
+      <button class="step" data-act="prev" aria-label="前のシーン" ${i <= 0 ? "disabled" : ""}>◀</button>
+      <div class="cur">${cur}</div>
+      <button class="step" data-act="next" aria-label="次のシーン" ${i >= scenes.length - 1 ? "disabled" : ""}>▶</button>
+    </div></div>`;
+    const drawer = st.drawer ? `<div class="drawer">${scenes.map(x => rowBtn(x, st)).join("")}</div>` : "";
+    return statusBar() + stepper + `<div class="dock" style="border-top:0">${goBtn(st)}${stopsHtml()}${resultHtml(st)}</div>`
+      + `<button class="drawer-btn" data-act="drawer">${st.drawer ? "一覧を閉じる" : "一覧"}</button>` + drawer;
+  },
+};
+
+function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+function mount(id, kind) {
+  pads[id] = { kind, sel: null, result: null, fired: false, drawer: false };
+  const el = document.getElementById(id);
+  el.addEventListener("click", e => onClick(id, e));
+  bindHold(id, el);
+}
+function draw(id) {
+  const st = pads[id];
+  const el = document.getElementById(id);
+  const scroller = el.querySelector(".list, .tiles, .drawer");
+  const top = scroller ? scroller.scrollTop : 0;
+  el.innerHTML = render[st.kind](st);
+  el.classList.toggle("off", !canOperate());
+  const sc = el.querySelector(".list, .tiles, .drawer");
+  if (sc) sc.scrollTop = top;
+}
+function drawAll() { Object.keys(pads).forEach(draw); }
+
+function onClick(id, e) {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled) return;
+  const st = pads[id];
+  const act = b.dataset.act;
+  if (act === "sel") { const n = +b.dataset.n; st.sel = st.sel === n ? null : n; st.fired = false; }
+  if (act === "prev" || act === "next") {
+    const i = st.sel != null ? scenes.indexOf(byN(st.sel)) : -1;
+    const j = act === "next" ? Math.min(scenes.length - 1, i + 1) : Math.max(0, i - 1);
+    st.sel = scenes[j].n; st.fired = false;
+  }
+  if (act === "drawer") st.drawer = !st.drawer;
+  if (act === "go") fire(id);
+  draw(id);
+}
+
+function fire(id) {
+  const st = pads[id];
+  const n = st.sel;
+  st.result = ["送信中", ""];
+  st.fired = true;
+  st.sel = null;          // 連打で出し直さないよう選択を外す
+  live.trig = n;
+  drawAll();
+  setTimeout(() => {
+    st.result = [`送信済み ${n} ${byN(n).name}`, "ok"];
+    drawAll();
+  }, 150);
+  setTimeout(() => {
+    live.playing = n; live.trig = null; st.fired = false;
+    drawAll();
+  }, 900);
+}
+
+function bindHold(id, el) {
+  let btn = null, t0 = 0, timer = null;
+  const cancel = () => {
+    if (!btn) return;
+    btn.classList.remove("pressing", "armed");
+    clearTimeout(timer); btn = null;
+  };
+  el.addEventListener("pointerdown", e => {
+    const b = e.target.closest(".hold");
+    if (!b || b.disabled) return;
+    btn = b; t0 = performance.now();
+    b.setPointerCapture(e.pointerId);
+    b.classList.add("pressing");
+    timer = setTimeout(() => b.classList.add("armed"), 500);
+  });
+  el.addEventListener("pointermove", e => {
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cancel();
+  });
+  el.addEventListener("pointerup", () => {
+    if (!btn) return;
+    const ok = performance.now() - t0 >= 500;
+    const kind = btn.dataset.hold;
+    cancel();
+    if (!ok) return;
+    const st = pads[id];
+    if (kind === "all") { live.playing = null; live.trig = null; st.result = ["送信済み 全停止", "ok"]; }
+    else { live.playing = null; live.trig = null; st.result = ["送信済み BGM 停止", "ok"]; }
+    drawAll();
+  });
+  el.addEventListener("pointercancel", cancel);
+  document.addEventListener("visibilitychange", cancel);
+}
+
+// 状態の切り替え
+document.getElementById("conn").addEventListener("change", e => {
+  live.conn = e.target.value;
+  if (live.conn !== "ok") Object.values(pads).forEach(p => { p.sel = null; p.fired = false; p.result = live.conn === "live" ? ["拒否: Live 応答なし", "ng"] : null; });
+  drawAll();
+});
+document.getElementById("warnset").addEventListener("change", e => { live.warn = e.target.value; drawAll(); });
+
+// 重ねた見え方
+const strips = document.getElementById("strips");
+for (let i = 1; i <= 16; i++) {
+  const lit = [1, 2, 3, 5, 6, 9, 10].includes(i) ? "lit" : "";
+  const y = 30 + ((i * 37) % 55);
+  strips.insertAdjacentHTML("beforeend", `<div class="strip"><div class="on ${lit}"></div><div class="fader"><div class="knob" style="top:${y}%"></div></div><div class="nm">ch${i}</div></div>`);
+}
+document.getElementById("ovsel").addEventListener("change", e => {
+  pads.padO.kind = e.target.value;
+  document.getElementById("padO").classList.toggle("short", e.target.value === "D");
+  draw("padO");
+});
+
+mount("padA", "A"); mount("padB", "B"); mount("padC", "C"); mount("padD", "D"); mount("padO", "A");
+drawAll();
+</script>
+</body>
+</html>
