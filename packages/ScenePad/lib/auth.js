@@ -55,7 +55,8 @@ class Auth {
     setCookieHeader() {
         return cookie.serialize(COOKIE_NAME, this.token, {
             httpOnly: true,
-            sameSite: 'strict',
+            // Strict だと、カメラなど別のアプリから開いた時の転送先で Cookie が送られず「未登録」になる
+            sameSite: 'lax',
             path: '/',
             maxAge: COOKIE_MAX_AGE
         });

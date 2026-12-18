@@ -59,6 +59,9 @@ app.use((req, res, next) => {
     if (typeof req.query.k === 'string') {
         if (auth.matches(req.query.k)) {
             res.setHeader('Set-Cookie', auth.setCookieHeader());
+            console.log(`[ScenePad] 登録: ${remoteAddr(req)}`);
+        } else {
+            console.log(`[ScenePad] 登録失敗 (QR が古い): ${remoteAddr(req)}`);
         }
         return res.redirect(302, '/');
     }
@@ -96,6 +99,7 @@ app.get('/apple-touch-icon.png', (req, res) => res.sendFile(path.join(__dirname,
 // それ以外は登録済み (Cookie) か PC 自身だけ
 app.use((req, res, next) => {
     if (isLoopback(remoteAddr(req)) || auth.fromCookieHeader(req.headers.cookie)) return next();
+    console.log(`[ScenePad] 未登録のアクセス: ${remoteAddr(req)} ${req.path} (Cookie ${req.headers.cookie ? 'あり' : 'なし'})`);
     res.status(401).type('html').send(unregisteredPage());
 });
 app.use(express.static(path.join(__dirname, 'public')));
