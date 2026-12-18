@@ -1,0 +1,13 @@
+{
+  "name": "ScenePad",
+  "short_name": "ScenePad",
+  "display": "standalone",
+  "start_url": "/",
+  "scope": "/",
+  "background_color": "#1f242a",
+  "theme_color": "#1f242a",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

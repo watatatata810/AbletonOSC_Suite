@@ -1,0 +1,83 @@
+/* ScenePad: Slide Over (幅 320pt 前後) で使う縦長の 1 画面。デザインは docs/mockups/scenepad-options.html の A 案 */
+[hidden] { display: none !important; }
+:root {
+  --base: #1f242a;
+  --panel: #2a3038;
+  --line: #3a424c;
+  --ink: #e9e7e1;
+  --dim: #8f969e;
+  --standby: #e8a33a; /* 選択中 (キューライトのスタンバイ) */
+  --go: #3fbf7f;      /* 再生中 */
+  --stop: #d9534f;
+  --font: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #4a525c transparent; }
+html, body { margin: 0; height: 100%; background: var(--base); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+
+.pad {
+  height: 100dvh; display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation;
+}
+
+.status { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 13px; border-bottom: 1px solid var(--line); min-height: 40px; flex: none; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--go); flex: none; }
+.status.bad .dot { background: var(--stop); }
+.status.wait .dot { background: var(--standby); }
+.status .now { margin-left: auto; color: var(--go); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pad.off .status .now { color: var(--dim); font-weight: 400; } /* 切断中は最後に見えた値なので薄く */
+.warn { background: #4a3a1c; color: #f3d39a; font-size: 12.5px; padding: 5px 14px; flex: none; }
+
+.list { flex: 1 1 0; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 0; }
+.scene {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  background: none; border: 0; color: var(--ink); font: inherit; font-size: 16px;
+  padding: 11px 14px; border-left: 4px solid transparent; cursor: pointer; min-height: 46px;
+}
+.scene .no { width: 26px; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 13px; flex: none; }
+.scene .mk { width: 14px; flex: none; font-size: 12px; }
+.scene .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene.playing { border-left-color: var(--go); }
+.scene.playing .mk, .scene.playing .nm { color: var(--go); }
+.scene.trig .mk { color: var(--go); animation: blink .5s steps(2) infinite; }
+.scene.sel { background: rgba(232, 163, 58, .16); border-left-color: var(--standby); }
+.scene.sel .nm, .scene.sel .mk { color: var(--standby); }
+.scene:focus-visible { outline: 2px solid var(--standby); outline-offset: -2px; }
+.pad.off .list { opacity: .45; }
+.empty { color: var(--dim); padding: 20px 14px; }
+@keyframes blink { 50% { opacity: .15; } }
+
+.dock { border-top: 1px solid var(--line); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); display: grid; gap: 8px; flex: none; }
+.go {
+  font: inherit; border: 0; border-radius: 12px; cursor: pointer; width: 100%;
+  background: var(--standby); color: #20180a; padding: 14px 12px; text-align: left;
+  display: flex; align-items: baseline; gap: 10px; min-height: 64px; min-width: 0;
+}
+.go .k { font-size: 24px; font-weight: 700; letter-spacing: .02em; flex: none; }
+.go .t { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.go:disabled { background: #3a4048; color: #737a82; cursor: default; }
+.go.fired { background: var(--go); color: #08190f; }
+
+.stops { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hold {
+  position: relative; overflow: hidden; font: inherit; font-size: 14px; cursor: pointer;
+  background: transparent; color: var(--ink); border: 1.5px solid var(--stop); border-radius: 10px;
+  padding: 10px 8px; min-height: 48px;
+}
+.hold::before { content: ""; position: absolute; inset: 0; background: var(--stop); transform: scaleX(0); transform-origin: left; }
+.hold.pressing::before { transform: scaleX(1); transition: transform .5s linear; }
+.hold.armed { color: #fff; }
+.hold span { position: relative; }
+.hold:disabled { border-color: #4a5058; color: #6c737b; cursor: default; }
+
+.result { font-size: 12.5px; color: var(--dim); min-height: 18px; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.result.ok { color: var(--go); }
+.result.ng { color: #f08a86; }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+button:disabled { -webkit-text-fill-color: currentColor; }
+
+@media (prefers-reduced-motion: reduce) {
+  .scene.trig .mk { animation: none; }
+  .hold.pressing::before { transition: none; }
+}

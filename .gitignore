@@ -37,3 +37,5 @@ packages/LtcSender/project_data.json.*
 
 # Videos
 /videos/
+# ScenePad の登録トークン
+packages/ScenePad/.token

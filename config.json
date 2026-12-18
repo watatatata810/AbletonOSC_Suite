@@ -47,6 +47,16 @@
       "dependencies": ["osc-router"]
     },
     {
+      "name": "ScenePad",
+      "dir": "packages/ScenePad",
+      "type": "node",
+      "startCmd": "server.js",
+      "httpPort": 3003,
+      "oscPort": 11006,
+      "bgmTrack": "BGM",
+      "dependencies": ["osc-router"]
+    },
+    {
       "name": "OscTester",
       "dir": "packages/OscTester",
       "type": "node",

@@ -1,0 +1,21 @@
+{
+  "name": "scenepad",
+  "version": "1.0.0",
+  "description": "iPad (Slide Over) から Ableton Live のシーンを起動・停止する画面",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "fake": "node scripts/fake-ableton.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "cookie": "^0.7.2",
+    "express": "^5.2.1",
+    "node-osc": "^11.5.0",
+    "qrcode": "^1.5.3",
+    "socket.io": "^4.8.3"
+  }
+}

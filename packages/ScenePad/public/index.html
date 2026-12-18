@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ScenePad">
+<meta name="theme-color" content="#1f242a">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
+<title>ScenePad</title>
+</head>
+<body>
+<div class="pad off" id="pad">
+  <div class="status wait" id="status">
+    <span class="dot"></span><span id="conn">iPad 切断</span><span class="now" id="now"></span>
+  </div>
+  <div class="warn" id="warn" hidden></div>
+  <div class="list" id="list" role="listbox" aria-label="シーン"></div>
+  <div class="dock">
+    <button class="go" id="go" disabled><span class="k">GO</span><span class="t" id="goName"></span></button>
+    <div class="stops">
+      <button class="hold" data-hold="stopBgm" disabled><span>BGM 停止</span></button>
+      <button class="hold" data-hold="stopAll" disabled><span>全停止</span></button>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
