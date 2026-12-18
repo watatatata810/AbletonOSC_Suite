@@ -54,6 +54,17 @@ const io = new Server(server);
 
 const remoteAddr = (req) => req.socket.remoteAddress;
 
+// PC 以外からのアクセスは記録する (トークンは伏せる)。登録がうまくいかない時の切り分け用
+app.use((req, res, next) => {
+    if (!isLoopback(remoteAddr(req)) && !req.path.startsWith('/socket.io')) {
+        const url = req.originalUrl.replace(/k=[0-9a-f]+/i, 'k=<token>');
+        console.log(`[ScenePad] アクセス: ${remoteAddr(req)} ${req.method} ${url} | ${req.headers['user-agent'] || ''}`);
+    }
+    // 転送や「未登録」の画面をキャッシュさせない
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+});
+
 // QR の `?k=<トークン>` で開いたら Cookie を設定し、トークンを外した URL へ移る
 app.use((req, res, next) => {
     if (typeof req.query.k === 'string') {
