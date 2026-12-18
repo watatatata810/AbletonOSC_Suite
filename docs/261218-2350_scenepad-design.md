@@ -121,7 +121,7 @@ Codex の指摘 (Socket.IO は切断中の送信を溜めて、再接続後に�
 
 - 初回起動時にトークン (ランダム 128 ビット) を作り `packages/ScenePad/.token` に保存 (git 管理外)
 - ペアリング画面 `/pair` に、PC の IPv4 アドレスごとの QR (`http://<IP>:3003/r/<トークン>`) と NIC の名前を並べる。どの NIC が卓のネットワークかはユーザーが選ぶ (launcher の `getLocalIP()` は最初に見つかった NIC を返すため使わない)。`/pair` とトークンの作り直しは、**接続元がループバック (127.0.0.1 / ::1) の時だけ**応じる
-- `/r/<トークン>` で開くと Cookie (HttpOnly・SameSite=Strict・期限 1 年) を設定し、トークンを外した URL へ転送する。HTTP・Socket.IO の接続の両方で Cookie を確かめる
+- `/r/<トークン>` で開くと Cookie (HttpOnly・SameSite=Lax・期限 1 年) を設定し、トークンを外した URL へ転送する。HTTP・Socket.IO の接続の両方で Cookie を確かめる
 - manifest の `start_url` は固定の `/`。iPadOS 17.2 以降は「ホーム画面に追加」の時に Safari の Cookie がアプリへ写される (https://webkit.org/blog/14787/)。〈未確認〉現場の iPad・HTTP・固定 IP で、追加・アプリの再起動で Cookie が残るか実機で確かめる。Cookie が無い時は「未登録」とだけ出す
 - トークンを作り直すとすべての iPad の登録が無効になり、つながっている Socket.IO も切る (ペアリング画面にボタンを置く)
 
