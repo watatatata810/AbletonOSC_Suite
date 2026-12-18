@@ -1,0 +1,4 @@
+# Mac で実行するスクリプトは LF のまま (CRLF だと #!/bin/bash が動かない)
+*.command text eol=lf
+*.sh text eol=lf
+AbletonOSC*Launcher.app/** text eol=lf

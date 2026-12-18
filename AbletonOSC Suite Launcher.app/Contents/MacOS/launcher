@@ -1,0 +1,37 @@
+#!/bin/bash
+# Mac で Finder からダブルクリックして、ターミナルを開かずにランチャーを起動する。
+# (Ableton-Launcher_mac.command はターミナルが開いたままになるので、その代わり)
+#
+# Finder から開いたアプリは PATH が最小 (/usr/bin:/bin...) で、Homebrew や fnm / nvm の npm が見えない。
+# ログインシェル、だめなら対話シェルの設定を読み込んで npm の場所を探してから起動する。
+
+APP_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+ROOT="$(dirname "$APP_DIR")"
+LOG="$ROOT/packages/suite-launcher/launcher-app.log"
+
+{
+  echo "=== $(date '+%Y-%m-%d %H:%M:%S') launcher.app ==="
+
+  NPM=""
+  for mode in -lc -lic; do
+    NPM="$(/bin/zsh "$mode" 'command -v npm' 2>/dev/null </dev/null | tail -n 1)"
+    [ -x "$NPM" ] && break
+    NPM=""
+  done
+  if [ -z "$NPM" ]; then
+    for p in /opt/homebrew/bin/npm /usr/local/bin/npm "$HOME/.volta/bin/npm"; do
+      [ -x "$p" ] && NPM="$p" && break
+    done
+  fi
+  if [ -z "$NPM" ]; then
+    echo "npm が見つかりません。Node.js を入れてください"
+    /usr/bin/osascript -e 'display alert "AbletonOSC Suite" message "npm が見つかりません。Node.js を入れてください"' >/dev/null 2>&1
+    exit 1
+  fi
+
+  # npm と同じ場所の node を使わせる (npm のスクリプトは PATH の node を呼ぶ)
+  export PATH="$(dirname "$NPM"):$PATH"
+  echo "npm: $NPM / node: $(command -v node) $(node -v 2>/dev/null)"
+  cd "$ROOT" || exit 1
+  exec "$NPM" run start:launcher
+} >>"$LOG" 2>&1
