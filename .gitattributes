@@ -2,3 +2,5 @@
 *.command text eol=lf
 *.sh text eol=lf
 AbletonOSC*Launcher.app/** text eol=lf
+# アイコンは画像なので改行の変換をしない (上の行より後に書く)
+*.icns binary

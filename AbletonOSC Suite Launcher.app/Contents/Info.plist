@@ -14,6 +14,9 @@
 	<string>APPL</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<!-- Finder で表示するアイコン (Contents/Resources/AppIcon.icns。元は packages/suite-launcher/resources/icons/appIcon.png) -->
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleShortVersionString</key>
 	<string>1.0</string>
 	<key>LSMinimumSystemVersion</key>
