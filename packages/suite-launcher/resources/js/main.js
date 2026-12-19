@@ -62,7 +62,15 @@ function renderServiceWarning() {
 async function replaceStaleService() {
     const s = serviceState;
     const running = s.running && s.running.length ? s.running.join(', ') : 'なし';
-    const ok = confirm(`古いランチャーの処理 (PID ${s.pid}) と、その下で動いているパッケージ (${running}) を止めて、新しい処理に入れ替えます。\n\n本番中は止めないでください。続けますか？`);
+    const message = `古いランチャーの処理 (PID ${s.pid}) と、その下で動いているパッケージ (${running}) を止めて、新しい処理に入れ替えます。\n\n本番中は止めないでください。続けますか？`;
+    // Mac の WKWebView では confirm() が何も表示せず false を返すため、Neutralino のネイティブのダイアログを使う
+    let ok;
+    try {
+        ok = (await Neutralino.os.showMessageBox('ランチャーの処理の入れ替え', message, 'YES_NO', 'WARNING')) === 'YES';
+    } catch (err) {
+        logToConsole(`確認ダイアログを表示できません: ${err.message || err.code}`);
+        return;
+    }
     if (!ok) return;
     logToConsole(`古い処理 (PID ${s.pid}) を止めて入れ替えます...`);
     try {
