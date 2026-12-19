@@ -119,11 +119,15 @@ async function startPackage(pkgName) {
     });
   }
 
-  runningProcesses[pkgName] = {
+  // close ハンドラはこのオブジェクトを直接見る。stopPackage の完了 (tree-kill のコールバック) と
+  // close の到着順は OS で違う (Mac はコールバックが先) ため、runningProcesses を引き直すと
+  // intentional の印が置き換え後のオブジェクトで消えていることがある
+  const entry = {
     process: child,
     pid: child.pid,
     status: 'running'
   };
+  runningProcesses[pkgName] = entry;
 
   // ログおよび終了監視
   if (child.stdout) {
@@ -135,9 +139,13 @@ async function startPackage(pkgName) {
 
   const startedAt = Date.now();
   child.on('close', (code) => {
-    const wasIntentional = runningProcesses[pkgName]?.intentional === true;
+    const wasIntentional = entry.intentional === true;
     logToFile(`[${pkgName}] stopped with code ${code}`);
-    runningProcesses[pkgName] = { status: 'stopped' };
+    entry.status = 'stopped';
+    // 既に別のプロセスで起動し直されていたら、その記録は上書きしない
+    if (runningProcesses[pkgName] === entry) {
+      runningProcesses[pkgName] = { status: 'stopped' };
+    }
 
     // 予期しない終了なら自動再起動する（stop API 経由・ランチャー終了時は再起動しない）
     if (wasIntentional || shuttingDown || pkg.type !== 'node') return;
@@ -185,7 +193,9 @@ function stopPackage(pkgName) {
         procInfo.intentional = false; // 停止に失敗したのでフラグを戻す
         resolve({ success: false, message: err.message });
       } else {
-        runningProcesses[pkgName] = { status: 'stopped' };
+        if (runningProcesses[pkgName] === procInfo) {
+          runningProcesses[pkgName] = { status: 'stopped' };
+        }
         resolve({ success: true });
       }
     });
